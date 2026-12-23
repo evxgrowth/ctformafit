@@ -323,3 +323,21 @@ export async function changePasswordAction(_: ActionState, f: FormData): Promise
   await db().from("ctf_admins").update({ password_hash: await bcrypt.hash(next, 10) }).eq("id", me.sub);
   return { ok: true, message: "Senha alterada." };
 }
+
+// ------------------------------------------------------------------ NPS
+
+export async function saveNpsAction(_: ActionState, f: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const professors = [...new Set(String(f.get("professors") ?? "").split(/[\r\n,]+/).map((p) => p.trim().slice(0, 60)).filter(Boolean))].slice(0, 30);
+  const url = (k: string) => {
+    const v = txt(f, k, 400);
+    return v && !/^https:\/\//i.test(v) ? null : v;
+  };
+  const google = url("google_review_url");
+  const instagram = url("instagram_url");
+  if (google === null || instagram === null) return { error: "Os links precisam começar com https://" };
+  await saveSetting("nps", { professors, google_review_url: google, instagram_url: instagram });
+  revalidatePath("/admin/nps");
+  revalidatePath("/pesquisa");
+  return { ok: true, message: "Pesquisa atualizada. O link do aluno já usa os dados novos." };
+}
