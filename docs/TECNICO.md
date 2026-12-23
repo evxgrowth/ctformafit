@@ -11,7 +11,10 @@ Atualizado em 23/11/2026 (campanha Black Friday 26). Publicação e domínio: [`
 | `/` | Landing principal (SEO). Botões abrem o WhatsApp. |
 | `/captura`, `/captura/agendar`, `/captura/agendou` | Landing de anúncios, agendamento de visita e confirmação. |
 | `/black26`, `/black26/agendar`, `/black26/agendou` | **Campanha Black Friday 26** (não indexada): landing, formulário e confirmação com o voucher. |
-| `/admin/*` | Painel (analytics, leads, agenda, botões, WhatsApp, pixels/CRM, usuários). |
+| `/admin/*` | Painel (analytics, leads, agenda, NPS, botões, WhatsApp, pixels/CRM, usuários). |
+| `/pesquisa` | **Pesquisa de satisfação (NPS completo)** do aluno. `?origem=recepcao` (QR por local), `?teste=1` (teste da equipe, fica fora do painel). Ver seção 10. |
+| `/nps-exemplo` | Demonstração do painel NPS com dados **fictícios** (não lê o banco, não indexada). |
+| `/api/nps` | Grava a pesquisa: `start`, `save` (por bloco) e `status`. |
 | `/api/leads/draft` | Salva o lead enquanto a pessoa digita (e ao fechar a aba). |
 | `/api/leads/confirm` | Confirma o agendamento, grava e envia ao CRM e aos pixels. |
 | `/api/availability?campaign=` | Dias e horários livres. Com `campaign=black26` só devolve dias até `lastDay`. |
@@ -129,3 +132,13 @@ npm run build
 3. No CRM: etiquetas, regras da integração, fluxo e modelos da Meta.
 4. Gerar a imagem do voucher/oferta e subir em `public/<campanha>/`.
 5. Testar o fluxo inteiro e atualizar este documento.
+
+## 10. NPS completo (pesquisa do aluno)
+
+Pedido do Ervans em 23/12/2026 (Shark #744). Base: o NPS da Raffa Fit, ampliado.
+
+- **Perguntas:** todas em `lib/nps.ts` (um lugar só; a página, a API, o painel e o CSV leem dali). Ordem: nota 0-10 (indicaria?) e o porquê; tempo de casa, frequência, horário em que treina (faixas do horário real, 5h à meia-noite), objetivo; professor que mais acompanha (lista do painel; vazia = pergunta some); 6 blocos de notas de 1 a 5 (professores, recepção, ambiente com higiene, banheiros, água, climatização e música; equipamentos com variedade, manutenção, lotação e organização; diferenciais com "Não uso"; resultado e custo-benefício); risco de sair em 3 meses e motivos; pergunta de ouro ("dono por um dia"); contato opcional para retorno. Promotor (9-10) vê o botão de avaliar no Google, se o link estiver no painel.
+- **Banco:** `ctf_nps_responses` (migração `20261223180000_ctf_nps.sql`; RLS ligado, só service_role). Notas em `ratings` (jsonb, chave -> 1..5, 0 = não usa): pergunta nova de nota não precisa de migração. IP só como hash (com o `AUTH_SECRET`).
+- **API `/api/nps`:** cria a resposta no "Bora começar", grava cada bloco (as notas são somadas às já gravadas, em fila no navegador), fecha com `complete` (exige a nota). Só edita resposta aberta e com menos de 24h. Limites: 6 pesquisas por IP em 10 min e 300 por hora no total. Campos e valores fora de `lib/nps.ts` são descartados.
+- **Painel `/admin/nps`:** NPS com velocímetro, promotores/neutros/detratores, risco de saída, "o que mais encanta" e "atacar primeiro" (nota baixa x peso na indicação, correlação com a nota 0-10), distribuição, NPS por semana, mapa de satisfação, matriz de prioridade, NPS por horário + mapa de calor, professores, perfil (tempo de casa, frequência, objetivo, origem), motivos de saída, comentários e "para ligar hoje" (detratores com contato). Botões: período, **Ver exemplo** (dados fictícios), CSV, respostas de teste. Embaixo: links prontos por origem e a configuração (professores, link do Google, Instagram).
+- **Cálculos:** `lib/nps-stats.ts` (puro). Dados fictícios: `lib/nps-sample.ts` (determinístico).

@@ -7,6 +7,7 @@ const ITEMS = [
   { href: "/admin", label: "Painel" },
   { href: "/admin/leads", label: "Leads" },
   { href: "/admin/agenda", label: "Agenda" },
+  { href: "/admin/nps", label: "NPS" },
   { href: "/admin/whatsapp", label: "WhatsApp" },
   { href: "/admin/botoes", label: "Botões" },
   { href: "/admin/integracoes", label: "Pixels e CRM" },

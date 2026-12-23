@@ -1,6 +1,7 @@
 import "server-only";
 import { db, dbConfigured } from "./db";
 import type { ButtonOverrides } from "./buttons";
+import { NPS_DEFAULTS, type NpsSettings } from "./nps";
 
 export type WhatsappSettings = {
   number: string;
@@ -60,6 +61,7 @@ export type AllSettings = {
   crm: CrmSettings;
   schedule: ScheduleSettings;
   buttons: ButtonOverrides;
+  nps: NpsSettings;
 };
 
 export const DEFAULTS: AllSettings = {
@@ -109,6 +111,7 @@ export const DEFAULTS: AllSettings = {
     block_optional_holidays: false,
   },
   buttons: {},
+  nps: NPS_DEFAULTS,
 };
 
 type Key = keyof AllSettings;
