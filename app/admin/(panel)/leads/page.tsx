@@ -5,6 +5,7 @@ import { formatBrPhone, isValidBrPhone, toWhatsappNumber } from "@/lib/phone";
 import { LeadActions, SyncNow } from "@/components/admin/LeadActions";
 import { NotesCell } from "@/components/admin/NotesCell";
 import { inputCls } from "@/components/admin/styles";
+import { CANAIS, ORIGENS, MOINHO_VIP_PAGE, isPaid, vipGroupLabel } from "@/lib/lead-origin";
 
 export const metadata = { title: "Leads" };
 
@@ -12,7 +13,11 @@ const PAGE_SIZE = 50;
 
 function Status({ l }: { l: LeadListRow }) {
   if (l.campaign === "moinho" && l.completed)
-    return <span className="inline-block bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">✓ Lista VIP</span>;
+    return (
+      <span className="inline-block bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">
+        {l.vip_group ? `✓ Entrou no ${vipGroupLabel(l.vip_group)}` : "✓ Lista VIP (sem grupo)"}
+      </span>
+    );
   if (l.completed) return <span className="inline-block bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">✓ Agendou</span>;
   if (l.visit_date)
     return <span className="inline-block bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-200">Escolheu horário, não confirmou</span>;
@@ -47,18 +52,22 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         <div>
           <h1 className="font-display text-4xl font-black uppercase italic text-white">Leads</h1>
           <p className="text-sm text-white/60">
-            Quem preencheu o agendamento em /captura e /black26, e a lista VIP da unidade Moinho (/moinho). Os dados são salvos enquanto a pessoa digita, mesmo sem confirmar.
+            Quem preencheu o agendamento em /captura e /black26, e a lista VIP da unidade Moinho (/moinho e a página do Grupo VIP /moinho/grupo-vip).
+            O agendamento é salvo enquanto a pessoa digita, mesmo sem confirmar. Os filtros valem para o CSV e o PDF.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <SyncNow />
-          <a href={`/api/admin/leads-csv?${qs({})}`} className="bg-white px-3 py-2 text-sm font-semibold text-black hover:bg-[#ff6a13]">
+          <a href={`/api/admin/leads-csv?${qs({ page: "" })}`} className="bg-white px-3 py-2 text-sm font-semibold text-black hover:bg-[#ff6a13]">
             Exportar CSV
+          </a>
+          <a href={`/api/admin/leads-pdf?${qs({ page: "" })}`} className="bg-white px-3 py-2 text-sm font-semibold text-black hover:bg-[#ff6a13]">
+            Exportar PDF
           </a>
         </div>
       </div>
 
-      <form className="grid gap-3 border border-white/10 bg-[#111] p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto]" method="get">
+      <form className="grid gap-3 border border-white/10 bg-[#111] p-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[2fr_1fr_1.3fr_1.1fr_1.1fr_1fr_1fr_1fr_auto]" method="get">
         <input name="q" defaultValue={f.q} placeholder="Buscar nome, e-mail ou WhatsApp" className={inputCls} />
         <select name="status" defaultValue={f.status ?? ""} className={inputCls}>
           <option value="">Todos os status</option>
@@ -67,9 +76,28 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         </select>
         <select name="origem" defaultValue={f.origem ?? ""} className={inputCls}>
           <option value="">Origem: todas</option>
-          <option value="captura">Captura</option>
-          <option value="black26">Black 26</option>
-          <option value="moinho">Moinho (lista VIP)</option>
+          {ORIGENS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <select name="canal" defaultValue={f.canal ?? ""} className={inputCls}>
+          <option value="">Canal: todos</option>
+          {CANAIS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <select name="grupo" defaultValue={f.grupo ?? ""} className={inputCls}>
+          <option value="">Grupo VIP: todos</option>
+          <option value="sim">Entrou no Grupo VIP</option>
+          {[1, 2, 3, 4, 5].map((g) => (
+            <option key={g} value={g}>
+              {vipGroupLabel(g)}
+            </option>
+          ))}
         </select>
         <select name="crm" defaultValue={f.crm ?? ""} className={inputCls}>
           <option value="">CRM: todos</option>
@@ -87,7 +115,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
 
       <p className="text-sm text-white/60">
         {(count ?? 0).toLocaleString("pt-BR")} lead(s){" "}
-        {(f.q || f.status || f.crm || f.origem || f.from || f.to) && (
+        {(f.q || f.status || f.crm || f.origem || f.canal || f.grupo || f.from || f.to) && (
           <Link href="/admin/leads" className="ml-2 text-[#ff8a3d] underline">
             limpar filtros
           </Link>
@@ -162,7 +190,12 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                   </td>
                   <td className="max-w-[170px] px-3 py-3 text-xs text-white/60">
                     {l.campaign === "moinho" && (
-                      <span className="mb-1 inline-block bg-white px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-black">Moinho VIP</span>
+                      <span className="mb-1 mr-1 inline-block bg-white px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-black">
+                        {l.source_page === MOINHO_VIP_PAGE ? "Moinho · Pág. Grupo VIP" : "Moinho · Landing"}
+                      </span>
+                    )}
+                    {isPaid(l) && (
+                      <span className="mb-1 inline-block bg-sky-400/20 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-sky-200">Tráfego pago</span>
                     )}
                     {l.campaign === "black26" && (
                       <span className="mb-1 inline-block bg-[#ff6a13] px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-black">Black 26</span>
@@ -174,7 +207,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                         {l.utm_campaign && <span className="block truncate text-white/40" title={l.utm_campaign}>{l.utm_campaign}</span>}
                       </>
                     ) : (
-                      "direto"
+                      <span className="block">{isPaid(l) ? "anúncio" : "direto"}</span>
                     )}
                   </td>
                   <td className="px-3 py-3 text-xs">

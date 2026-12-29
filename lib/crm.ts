@@ -5,6 +5,10 @@ import { isValidBrPhone } from "./phone";
 import { dayLabel, hourLabel } from "./schedule";
 import { CAMPAIGNS, parseCampaign } from "./campaigns";
 import { MOINHO, MOINHO_CAMPAIGN } from "./moinho";
+import { vipGroupLabel } from "./lead-origin";
+
+/** Contato da Moinho guardado até a conta da FF Moinho no EVX CRM ter token (Admin > Moinho VIP). */
+export const MOINHO_CRM_WAITING = "Aguardando a conta da FF Moinho no EVX CRM (token não salvo ou envio desligado em Admin > Moinho VIP).";
 
 export type LeadRow = {
   id: string;
@@ -26,6 +30,7 @@ export type LeadRow = {
   crm_attempts: number;
   campaign: string | null;
   notes: string | null;
+  vip_group: number | null;
   created_at: string;
   updated_at: string;
 };
@@ -42,17 +47,19 @@ function cleanTags(tags: string[]) {
   return [...new Set(tags.map((t) => t.trim().slice(0, 40)).filter(Boolean))].slice(0, 20);
 }
 
-/** Lista VIP da unidade Moinho dos Ventos: sem agendamento, só nome e WhatsApp. */
+/** Lista VIP da unidade Moinho dos Ventos: sem agendamento; vai para a conta da FF Moinho no CRM. */
 function buildMoinhoPayload(lead: LeadRow, s: AllSettings) {
+  const group = vipGroupLabel(lead.vip_group);
   const extra: Record<string, string> = {
     lead_ref: lead.id,
     // Valor próprio: as regras "Visita agendada" e "Agendamento incompleto" da integração não pegam este lead.
     agendamento_status: "lista_vip",
-    evento: s.moinho.vip_link.trim() ? "grupo_vip" : "grupo_vip_sem_link",
+    evento: group ? "grupo_vip" : "grupo_vip_sem_link",
     campanha: MOINHO.label,
     unidade: `${MOINHO.name} (${MOINHO.district})`,
     pagina_origem: lead.source_page || MOINHO.path,
   };
+  if (group) extra.grupo_vip = group;
   if (lead.utm_content) extra.utm_content = lead.utm_content;
   if (lead.utm_term) extra.utm_term = lead.utm_term;
   return {
@@ -61,10 +68,12 @@ function buildMoinhoPayload(lead: LeadRow, s: AllSettings) {
       name: clip(lead.name, 120) || "Lead do site",
       phone: lead.phone!,
       email: clip(lead.email, 200),
-      tags: cleanTags(s.moinho.tags),
+      tags: cleanTags(group ? [...s.moinho.tags, group] : s.moinho.tags),
       interest: clip(s.moinho.interest, 120),
-      unit: clip(s.crm.unit, 120),
-      message: `${MOINHO.label}: entrou na lista VIP da inauguração da nova unidade (${MOINHO.district}, ${MOINHO.city}/${MOINHO.state}) pelo site.`,
+      unit: clip(s.moinho.crm_unit, 120),
+      message: `${MOINHO.label}: entrou na lista VIP da inauguração da nova unidade (${MOINHO.district}, ${MOINHO.city}/${MOINHO.state}) pelo site${
+        group ? ` e foi para o ${group} do WhatsApp` : ""
+      }.`,
       utm_source: clip(lead.utm_source, 120),
       utm_medium: clip(lead.utm_medium, 120),
       utm_campaign: clip(lead.utm_campaign, 120),
@@ -131,8 +140,15 @@ export async function sendLeadToCrm(leadId: string, settings?: AllSettings) {
 
   const update = (fields: Record<string, unknown>) => db().from("ctf_leads").update(fields).eq("id", leadId);
 
-  if (!s.crm.enabled) return { ok: false, error: "Integração com o CRM desativada" };
-  const token = s.secrets.crm_token.trim();
+  // Moinho (Extremoz) vai para a conta da FF Moinho no CRM; o resto, para a conta da Forma Fit Jardins.
+  const moinho = lead.campaign === MOINHO_CAMPAIGN;
+  if (moinho && (!s.moinho.crm_enabled || !s.secrets.moinho_crm_token.trim())) {
+    await update({ crm_status: "pendente", crm_error: MOINHO_CRM_WAITING, crm_next_try_at: null });
+    return { ok: false, error: MOINHO_CRM_WAITING };
+  }
+  if (!moinho && !s.crm.enabled) return { ok: false, error: "Integração com o CRM desativada" };
+  const token = (moinho ? s.secrets.moinho_crm_token : s.secrets.crm_token).trim();
+  const endpoint = moinho ? s.moinho.crm_endpoint : s.crm.endpoint;
   if (!token) {
     await update({ crm_status: "erro", crm_error: "Token do CRM não configurado" });
     return { ok: false, error: "Token do CRM não configurado" };
@@ -147,7 +163,7 @@ export async function sendLeadToCrm(leadId: string, settings?: AllSettings) {
   const retryAt = new Date(Date.now() + RETRY_MINUTES[Math.min(attempts - 1, RETRY_MINUTES.length - 1)] * 60_000).toISOString();
 
   try {
-    const res = await fetch(s.crm.endpoint, {
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -209,13 +225,23 @@ export async function sendIncompleteOnLeave(leadId: string) {
   await sendLeadToCrm(leadId, s);
 }
 
+/** Filtro da fila: "na hora de tentar" E "conta com token" num único or (and(...) por combinação). */
+function queueFilter(now: string, ctfOn: boolean, moinhoOn: boolean) {
+  const due = ["crm_next_try_at.is.null", `crm_next_try_at.lte."${now}"`];
+  const camp = ctfOn && moinhoOn ? [] : ctfOn ? ["campaign.is.null", `campaign.neq.${MOINHO_CAMPAIGN}`] : [`campaign.eq.${MOINHO_CAMPAIGN}`];
+  if (!camp.length) return due.join(",");
+  return due.flatMap((d) => camp.map((c) => `and(${d},${c})`)).join(",");
+}
+
 /**
  * Processa a fila: agendamentos ainda não entregues, falhas temporárias
  * e leads que pararam no meio do formulário há mais de X minutos.
  */
-export async function syncPendingLeads(limit = 25) {
+export async function syncPendingLeads(limit = 25, only?: "moinho") {
   const s = await getSettings();
-  if (!s.crm.enabled || !s.secrets.crm_token) return { processed: 0 };
+  const ctfOn = !only && s.crm.enabled && Boolean(s.secrets.crm_token.trim());
+  const moinhoOn = s.moinho.crm_enabled && Boolean(s.secrets.moinho_crm_token.trim());
+  if (!ctfOn && !moinhoOn) return { processed: 0 };
   const now = new Date().toISOString();
   const staleBefore = new Date(Date.now() - s.crm.incomplete_delay_min * 60_000).toISOString();
 
@@ -227,12 +253,13 @@ export async function syncPendingLeads(limit = 25) {
     .eq("completed", true)
     .in("crm_status", ["pendente", "erro"])
     .lt("crm_attempts", 6)
-    .or(`crm_next_try_at.is.null,crm_next_try_at.lte."${now}"`)
+    // Cada conta só entra na fila se o token dela estiver salvo (a Moinho espera a conta da FF Moinho).
+    .or(queueFilter(now, ctfOn, moinhoOn))
     .order("updated_at", { ascending: true })
     .limit(limit);
   completed.data?.forEach((r) => ids.add(r.id));
 
-  if (s.crm.send_incomplete) {
+  if (ctfOn && s.crm.send_incomplete) {
     const incomplete = await db()
       .from("ctf_leads")
       .select("id")

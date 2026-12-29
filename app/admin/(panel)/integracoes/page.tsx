@@ -18,8 +18,9 @@ export default async function IntegracoesPage() {
     db().from("ctf_leads").select("id", { count: "exact", head: true }).eq("campaign", "black26").eq("crm_status", "pendente").not("phone", "is", null),
     db().from("ctf_leads").select("id", { count: "exact", head: true }).eq("campaign", "black26").eq("crm_status", "erro"),
     db().from("ctf_leads").select("crm_sent_at").not("crm_sent_at", "is", null).order("crm_sent_at", { ascending: false }).limit(1).maybeSingle(),
-    db().from("ctf_leads").select("id", { count: "exact", head: true }).eq("crm_status", "erro"),
-    db().from("ctf_leads").select("id", { count: "exact", head: true }).eq("crm_status", "pendente").not("phone", "is", null),
+    // A Moinho tem conta própria no CRM (Admin > Moinho VIP): fica fora da fila da Jardins.
+    db().from("ctf_leads").select("id", { count: "exact", head: true }).eq("crm_status", "erro").or("campaign.is.null,campaign.neq.moinho"),
+    db().from("ctf_leads").select("id", { count: "exact", head: true }).eq("crm_status", "pendente").not("phone", "is", null).or("campaign.is.null,campaign.neq.moinho"),
   ]);
   return (
     <div className="max-w-3xl space-y-6">

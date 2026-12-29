@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { MoinhoLanding } from "@/components/moinho/MoinhoLanding";
-import { getSettings } from "@/lib/settings";
-import { moinhoNext } from "@/lib/moinho-next";
+import { hasVipGroup } from "@/lib/vip-groups";
 import { MOINHO, MOINHO_IMG } from "@/lib/moinho";
 import { SITE } from "@/lib/site";
 
@@ -38,6 +37,5 @@ export const metadata: Metadata = {
 };
 
 export default async function Moinho() {
-  const s = await getSettings();
-  return <MoinhoLanding hasGroup={moinhoNext(s).kind === "grupo"} />;
+  return <MoinhoLanding hasGroup={await hasVipGroup()} />;
 }

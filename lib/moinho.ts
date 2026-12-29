@@ -18,6 +18,7 @@ export const MOINHO = {
   /** Rótulo no CRM, no admin e nos pixels. */
   label: "Forma Fit Moinho · Lista VIP",
   note: "Veio da página da nova unidade (/moinho, Moinho dos Ventos, Extremoz/RN). Entrou na lista VIP da inauguração (cliente fundador).",
+  noteGrupo: "Veio da página de captura do Grupo VIP (/moinho/grupo-vip, Moinho dos Ventos, Extremoz/RN). Entrou na lista VIP da inauguração (cliente fundador).",
   pixelCustomEvent: "ListaVipMoinho",
 };
 

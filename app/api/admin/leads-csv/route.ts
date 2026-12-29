@@ -3,6 +3,7 @@ import { getAdmin } from "@/lib/auth";
 import { fmtDateTime, leadsQuery, type LeadListRow } from "@/lib/leads-query";
 import { dayLabel, hourLabel } from "@/lib/schedule";
 import { formatBrPhone } from "@/lib/phone";
+import { channelLabel, originLabel, vipGroupLabel } from "@/lib/lead-origin";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
     if (!data || data.length < 1000) break;
   }
 
-  const header = ["Nome", "WhatsApp", "E-mail", "Visita (dia)", "Visita (hora)", "Agendou em", "Primeiro contato", "Completou agendamento", "utm_source", "utm_medium", "utm_campaign", "utm_content", "Status CRM", "Erro CRM", "Campanha", "Observações"];
+  const header = ["Nome", "WhatsApp", "E-mail", "Visita (dia)", "Visita (hora)", "Agendou em", "Primeiro contato", "Completou agendamento", "utm_source", "utm_medium", "utm_campaign", "utm_content", "Status CRM", "Erro CRM", "Origem", "Canal", "Grupo VIP", "Observações"];
   const lines = rows.map((l) =>
     [
       l.name,
@@ -41,7 +42,9 @@ export async function GET(req: NextRequest) {
       l.utm_content,
       l.crm_status,
       l.crm_error,
-      l.campaign === "black26" ? "Black 26" : "Captura",
+      originLabel(l),
+      channelLabel(l),
+      vipGroupLabel(l.vip_group),
       l.notes,
     ]
       .map(esc)
