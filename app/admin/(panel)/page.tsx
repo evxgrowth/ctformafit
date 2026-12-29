@@ -81,7 +81,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     db().rpc("ctf_analytics_breakdown", { p_from: from, p_to: to }),
     db().from("ctf_leads").select("id", { count: "exact", head: true }).gte("created_at", from).lt("created_at", to),
     db().from("ctf_leads").select("id", { count: "exact", head: true }).gte("created_at", from).lt("created_at", to).not("phone", "is", null).not("name", "is", null),
-    db().from("ctf_leads").select("id", { count: "exact", head: true }).eq("completed", true).gte("completed_at", from).lt("completed_at", to),
+    db().from("ctf_leads").select("id", { count: "exact", head: true }).eq("completed", true).or("campaign.is.null,campaign.neq.moinho").gte("completed_at", from).lt("completed_at", to),
     db().from("ctf_leads").select("id", { count: "exact", head: true }).eq("crm_status", "erro"),
   ]);
 
