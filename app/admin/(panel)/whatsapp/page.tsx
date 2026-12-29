@@ -2,7 +2,7 @@ import { getSettings } from "@/lib/settings";
 import { formatBrPhone } from "@/lib/phone";
 import { ActionForm, Card, Field } from "@/components/admin/ui";
 import { inputCls } from "@/components/admin/styles";
-import { saveWhatsappAction } from "../../actions";
+import { saveMoinhoAction, saveWhatsappAction } from "../../actions";
 import { BUTTONS, MESSAGE_LABELS, resolveButton, type MessageKey } from "@/lib/buttons";
 import Link from "next/link";
 
@@ -57,6 +57,47 @@ export default async function WhatsappPage() {
             hint="Aberta automaticamente após a confirmação. Pode usar {nome}, {dia} e {hora}, ex.: “Olá! Sou {nome} e agendei minha visita para {dia} às {hora}.”"
           >
             <textarea name="agendamento" defaultValue={s.whatsapp.messages.agendamento} rows={2} maxLength={600} className={inputCls} required />
+          </Field>
+        </ActionForm>
+      </Card>
+      <div id="moinho">
+        <h2 className="font-display text-2xl font-black uppercase italic text-white">Unidade Moinho dos Ventos (Extremoz)</h2>
+        <p className="text-sm text-white/60">
+          Página{" "}
+          <a href="/moinho" target="_blank" className="text-[#ff8a3d] underline">
+            /moinho
+          </a>
+          : quem entra na lista VIP vai para o Grupo VIP (se o link estiver aqui) ou recebe o botão do WhatsApp. Os leads aparecem em Leads, origem
+          “Moinho”.
+        </p>
+      </div>
+      <Card>
+        <ActionForm action={saveMoinhoAction}>
+          <Field
+            label="Link do Grupo VIP no WhatsApp"
+            hint="Convite do grupo (https://chat.whatsapp.com/...). Vazio = depois de entrar na lista a pessoa vê o botão do WhatsApp da equipe."
+          >
+            <input name="vip_link" defaultValue={s.moinho.vip_link} placeholder="https://chat.whatsapp.com/..." className={inputCls} />
+          </Field>
+          <Field label="WhatsApp da unidade (com DDD)" hint="Vazio = usa o número do site, acima.">
+            <input
+              name="whatsapp"
+              defaultValue={s.moinho.whatsapp ? formatBrPhone(s.moinho.whatsapp.replace(/^55/, "")) : ""}
+              inputMode="tel"
+              className={inputCls}
+            />
+          </Field>
+          <Field label="Mensagem do botão do WhatsApp (sem grupo)" hint="Pode usar {nome}.">
+            <textarea name="message" defaultValue={s.moinho.message} rows={2} maxLength={600} className={inputCls} required />
+          </Field>
+          <Field
+            label="Etiquetas no CRM (separadas por vírgula)"
+            hint="Vão junto com cada lead da lista VIP. O CRM recebe também evento = grupo_vip (com grupo) ou grupo_vip_sem_link."
+          >
+            <input name="tags" defaultValue={s.moinho.tags.join(", ")} className={inputCls} required />
+          </Field>
+          <Field label="Interesse no CRM">
+            <input name="interest" defaultValue={s.moinho.interest} maxLength={120} className={inputCls} />
           </Field>
         </ActionForm>
       </Card>

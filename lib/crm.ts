@@ -4,6 +4,7 @@ import { getSettings, type AllSettings } from "./settings";
 import { isValidBrPhone } from "./phone";
 import { dayLabel, hourLabel } from "./schedule";
 import { CAMPAIGNS, parseCampaign } from "./campaigns";
+import { MOINHO, MOINHO_CAMPAIGN } from "./moinho";
 
 export type LeadRow = {
   id: string;
@@ -41,7 +42,39 @@ function cleanTags(tags: string[]) {
   return [...new Set(tags.map((t) => t.trim().slice(0, 40)).filter(Boolean))].slice(0, 20);
 }
 
+/** Lista VIP da unidade Moinho dos Ventos: sem agendamento, só nome e WhatsApp. */
+function buildMoinhoPayload(lead: LeadRow, s: AllSettings) {
+  const extra: Record<string, string> = {
+    lead_ref: lead.id,
+    // Valor próprio: as regras "Visita agendada" e "Agendamento incompleto" da integração não pegam este lead.
+    agendamento_status: "lista_vip",
+    evento: s.moinho.vip_link.trim() ? "grupo_vip" : "grupo_vip_sem_link",
+    campanha: MOINHO.label,
+    unidade: `${MOINHO.name} (${MOINHO.district})`,
+    pagina_origem: lead.source_page || MOINHO.path,
+  };
+  if (lead.utm_content) extra.utm_content = lead.utm_content;
+  if (lead.utm_term) extra.utm_term = lead.utm_term;
+  return {
+    stage: "lista_vip",
+    body: {
+      name: clip(lead.name, 120) || "Lead do site",
+      phone: lead.phone!,
+      email: clip(lead.email, 200),
+      tags: cleanTags(s.moinho.tags),
+      interest: clip(s.moinho.interest, 120),
+      unit: clip(s.crm.unit, 120),
+      message: `${MOINHO.label}: entrou na lista VIP da inauguração da nova unidade (${MOINHO.district}, ${MOINHO.city}/${MOINHO.state}) pelo site.`,
+      utm_source: clip(lead.utm_source, 120),
+      utm_medium: clip(lead.utm_medium, 120),
+      utm_campaign: clip(lead.utm_campaign, 120),
+      extra,
+    },
+  };
+}
+
 function buildPayload(lead: LeadRow, s: AllSettings) {
+  if (lead.campaign === MOINHO_CAMPAIGN) return buildMoinhoPayload(lead, s);
   const stage = lead.completed ? "agendado" : "incompleto";
   const slot = lead.visit_date && lead.visit_hour !== null ? `${dayLabel(lead.visit_date)} às ${hourLabel(lead.visit_hour)}` : null;
   const baseMessage = lead.completed

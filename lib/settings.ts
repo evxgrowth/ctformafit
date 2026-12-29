@@ -54,6 +54,18 @@ export type ScheduleSettings = {
   block_optional_holidays: boolean;
 };
 
+/** Nova unidade Moinho dos Ventos (Extremoz), página /moinho. */
+export type MoinhoSettings = {
+  /** Link de convite do Grupo VIP no WhatsApp (https://chat.whatsapp.com/...). Vazio = botão do WhatsApp. */
+  vip_link: string;
+  /** Número que recebe quem entra na lista quando ainda não há grupo (vazio = o número do site). */
+  whatsapp: string;
+  /** Mensagem que já vai escrita no WhatsApp quando não há grupo. Pode usar {nome}. */
+  message: string;
+  interest: string;
+  tags: string[];
+};
+
 export type AllSettings = {
   whatsapp: WhatsappSettings;
   tracking: TrackingSettings;
@@ -62,6 +74,7 @@ export type AllSettings = {
   schedule: ScheduleSettings;
   buttons: ButtonOverrides;
   nps: NpsSettings;
+  moinho: MoinhoSettings;
 };
 
 export const DEFAULTS: AllSettings = {
@@ -112,6 +125,13 @@ export const DEFAULTS: AllSettings = {
   },
   buttons: {},
   nps: NPS_DEFAULTS,
+  moinho: {
+    vip_link: "",
+    whatsapp: "",
+    message: "Olá! Sou {nome}, entrei na lista VIP da Forma Fit Extremoz (Moinho dos Ventos) pelo site e quero saber das novidades da inauguração.",
+    interest: "Nova unidade Extremoz (Moinho dos Ventos)",
+    tags: ["Landing Page", "Lista VIP Moinho"],
+  },
 };
 
 type Key = keyof AllSettings;

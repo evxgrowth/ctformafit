@@ -179,7 +179,7 @@ export function trackWhatsappClick(label: string) {
   sendInternal("cta_click", { label, whatsapp: true, eventId });
 }
 
-export type TrackCampaign = "black26" | null | undefined;
+export type TrackCampaign = "black26" | "moinho" | null | undefined;
 
 /** Identifica qual formulário foi aberto (Captura x Black 26) para o Pixel e o GA. */
 export function trackFormView(campaign: TrackCampaign) {
@@ -199,7 +199,7 @@ export function trackLead(eventId: string, user: { email?: string; phone?: strin
   window.fbq?.(
     "track",
     "Lead",
-    { content_name: campaign === "black26" ? "Lead Black 26" : "Agendamento de visita", content_category: category, campaign: category },
+    { content_name: campaign === "black26" ? "Lead Black 26" : campaign === "moinho" ? "Lista VIP Moinho" : "Agendamento de visita", content_category: category, campaign: category },
     { eventID: eventId },
   );
   if (window.gtag && (user.email || user.phone)) {
@@ -209,6 +209,7 @@ export function trackLead(eventId: string, user: { email?: string; phone?: strin
     });
   }
   if (!window.__ffTracking?.serverGa4) window.gtag?.("event", "generate_lead", { event_id: eventId, campaign: category });
+  if (campaign === "moinho") window.fbq?.("trackCustom", "ListaVipMoinho", { content_category: category });
   window.dataLayer?.push({ event: "ff_lead", campaign: category });
   adsConversion(window.__ffTracking?.t.google_ads_label_lead ?? "", eventId);
 }

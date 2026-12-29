@@ -11,6 +11,8 @@ export const metadata = { title: "Leads" };
 const PAGE_SIZE = 50;
 
 function Status({ l }: { l: LeadListRow }) {
+  if (l.campaign === "moinho" && l.completed)
+    return <span className="inline-block bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">✓ Lista VIP</span>;
   if (l.completed) return <span className="inline-block bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300">✓ Agendou</span>;
   if (l.visit_date)
     return <span className="inline-block bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-200">Escolheu horário, não confirmou</span>;
@@ -45,7 +47,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         <div>
           <h1 className="font-display text-4xl font-black uppercase italic text-white">Leads</h1>
           <p className="text-sm text-white/60">
-            Quem preencheu o agendamento em /captura e /black26. Os dados são salvos enquanto a pessoa digita, mesmo sem confirmar.
+            Quem preencheu o agendamento em /captura e /black26, e a lista VIP da unidade Moinho (/moinho). Os dados são salvos enquanto a pessoa digita, mesmo sem confirmar.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -67,6 +69,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <option value="">Origem: todas</option>
           <option value="captura">Captura</option>
           <option value="black26">Black 26</option>
+          <option value="moinho">Moinho (lista VIP)</option>
         </select>
         <select name="crm" defaultValue={f.crm ?? ""} className={inputCls}>
           <option value="">CRM: todos</option>
@@ -158,6 +161,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                     <Status l={l} />
                   </td>
                   <td className="max-w-[170px] px-3 py-3 text-xs text-white/60">
+                    {l.campaign === "moinho" && (
+                      <span className="mb-1 inline-block bg-white px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-black">Moinho VIP</span>
+                    )}
                     {l.campaign === "black26" && (
                       <span className="mb-1 inline-block bg-[#ff6a13] px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-black">Black 26</span>
                     )}

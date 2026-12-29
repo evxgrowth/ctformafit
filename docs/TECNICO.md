@@ -11,6 +11,8 @@ Atualizado em 23/11/2026 (campanha Black Friday 26). Publicação e domínio: [`
 | `/` | Landing principal (SEO). Botões abrem o WhatsApp. |
 | `/captura`, `/captura/agendar`, `/captura/agendou` | Landing de anúncios, agendamento de visita e confirmação. |
 | `/black26`, `/black26/agendar`, `/black26/agendou` | **Campanha Black Friday 26** (não indexada): landing, formulário e confirmação com o voucher. |
+| `/moinho` | **Nova unidade Moinho dos Ventos (Extremoz/RN)**: pré-inauguração com lista VIP. Ver seção 11. |
+| `/api/leads/vip` | Grava a lista VIP da unidade Moinho e envia ao CRM. |
 | `/admin/*` | Painel (analytics, leads, agenda, NPS, botões, WhatsApp, pixels/CRM, usuários). |
 | `/pesquisa` | **Pesquisa de satisfação (NPS completo)** do aluno. `?origem=recepcao` (QR por local), `?teste=1` (teste da equipe, fica fora do painel). Ver seção 10. |
 | `/nps-exemplo` | Demonstração do painel NPS com dados **fictícios** (não lê o banco, não indexada). |
@@ -142,3 +144,14 @@ Pedido do Ervans em 23/12/2026 (Shark #744). Base: o NPS da Raffa Fit, ampliado.
 - **API `/api/nps`:** cria a resposta no "Bora começar", grava cada bloco (as notas são somadas às já gravadas, em fila no navegador), fecha com `complete` (exige a nota). Só edita resposta aberta e com menos de 24h. Limites: 6 pesquisas por IP em 10 min e 300 por hora no total. Campos e valores fora de `lib/nps.ts` são descartados.
 - **Painel `/admin/nps`:** NPS com velocímetro, promotores/neutros/detratores, risco de saída, "o que mais encanta" e "atacar primeiro" (nota baixa x peso na indicação, correlação com a nota 0-10), distribuição, NPS por semana, mapa de satisfação, matriz de prioridade, NPS por horário + mapa de calor, professores, perfil (tempo de casa, frequência, objetivo, origem), motivos de saída, comentários e "para ligar hoje" (detratores com contato). Botões: período, **Ver exemplo** (dados fictícios), CSV, respostas de teste. Embaixo: links prontos por origem e a configuração (professores, link do Google, Instagram).
 - **Cálculos:** `lib/nps-stats.ts` (puro). Dados fictícios: `lib/nps-sample.ts` (determinístico).
+
+## 11. Unidade Moinho dos Ventos (Extremoz), `/moinho`
+
+Pedido do Ervans em 29/12/2026 (Instagram da unidade: @formafitmoinho). Fase de **pré-inauguração** (inauguração prevista para fevereiro de 2027).
+
+- **Textos e fotos:** tudo em `lib/moinho.ts` (nome, bairro, Instagram, diferenciais, perguntas). Fotos em `public/moinho/` (captação de 18/12 na unidade Jardins; a página avisa que são da Jardins) e imagem de compartilhamento `og-forma-fit-extremoz.jpg` (1200x630).
+- **O que a página NÃO promete** (ainda não confirmado pela academia em 29/12): preço de fundador, endereço exato e data do dia D. Quando confirmarem, edite `lib/moinho.ts` (FAQ e seção de fundador).
+- **Lista VIP:** `components/moinho/VipForm.tsx` → `POST /api/leads/vip` → `ctf_leads` com `campaign = 'moinho'`, `completed = true`, `source_page = '/moinho'`. Armadilha de robô (campo escondido `website`) e limite de 8 inscrições por IP em 10 min. Banco fora do ar: a pessoa segue para o WhatsApp.
+- **CRM** (`buildMoinhoPayload` em `lib/crm.ts`, integração "LP CT Geral"): etiquetas do painel (padrão `Landing Page` + `Lista VIP Moinho`), `extra.agendamento_status = 'lista_vip'` (as regras "Visita agendada"/"Agendamento incompleto" não pegam), `extra.evento = 'grupo_vip'` (com link do grupo) ou `'grupo_vip_sem_link'`, `extra.campanha = 'Forma Fit Moinho · Lista VIP'`. Nenhuma regra/fluxo do CRM existe para esse evento em 29/12: o lead entra com as etiquetas e nada é disparado. Para mandar boas-vindas automáticas, criar no CRM uma regra `evento = grupo_vip_sem_link` (ou `grupo_vip`) com o fluxo (mesmo padrão da Power).
+- **Painel:** `/admin/whatsapp`, bloco "Unidade Moinho dos Ventos": link do Grupo VIP (`https://chat.whatsapp.com/...`), WhatsApp da unidade (vazio = número do site), mensagem e etiquetas. Com o link salvo, quem entra na lista é levado ao grupo em 2 s. Em **Leads**, filtro de origem "Moinho (lista VIP)" e status "Lista VIP". O card "agendamentos" do painel não conta a lista VIP.
+- **Pixel/GA:** `Lead` (navegador + API de Conversões, mesmo `event_id`) com `content_category = moinho` e evento personalizado `ListaVipMoinho`.
