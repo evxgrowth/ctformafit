@@ -96,8 +96,8 @@ export default async function WhatsappPage() {
           >
             <input name="tags" defaultValue={s.moinho.tags.join(", ")} className={inputCls} required />
           </Field>
-          <Field label="Interesse no CRM">
-            <input name="interest" defaultValue={s.moinho.interest} maxLength={120} className={inputCls} />
+          <Field label="Interesse no CRM" hint="Vira uma etiqueta no CRM (até 40 caracteres).">
+            <input name="interest" defaultValue={s.moinho.interest} maxLength={40} className={inputCls} />
           </Field>
         </ActionForm>
       </Card>

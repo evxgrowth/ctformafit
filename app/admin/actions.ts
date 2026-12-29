@@ -98,7 +98,7 @@ export async function saveMoinhoAction(_: ActionState, f: FormData): Promise<Act
     vip_link: vip,
     whatsapp: digits ? toWhatsappNumber(digits) : "",
     message,
-    interest: txt(f, "interest", 120) || "Nova unidade Extremoz (Moinho dos Ventos)",
+    interest: txt(f, "interest", 40) || "Extremoz · Moinho dos Ventos",
     tags,
   });
   revalidatePath("/moinho");

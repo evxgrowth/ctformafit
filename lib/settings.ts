@@ -129,7 +129,7 @@ export const DEFAULTS: AllSettings = {
     vip_link: "",
     whatsapp: "",
     message: "Olá! Sou {nome}, entrei na lista VIP da Forma Fit Extremoz (Moinho dos Ventos) pelo site e quero saber das novidades da inauguração.",
-    interest: "Nova unidade Extremoz (Moinho dos Ventos)",
+    interest: "Extremoz · Moinho dos Ventos",
     tags: ["Landing Page", "Lista VIP Moinho"],
   },
 };
