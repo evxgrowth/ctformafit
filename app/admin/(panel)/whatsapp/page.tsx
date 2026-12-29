@@ -67,18 +67,19 @@ export default async function WhatsappPage() {
           <a href="/moinho" target="_blank" className="text-[#ff8a3d] underline">
             /moinho
           </a>
-          : quem entra na lista VIP vai para o Grupo VIP (se o link estiver aqui) ou recebe o botão do WhatsApp. Os leads aparecem em Leads, origem
-          “Moinho”.
+          {" "}e{" "}
+          <a href="/moinho/grupo-vip" target="_blank" className="text-[#ff8a3d] underline">
+            /moinho/grupo-vip
+          </a>
+          : quem entra na lista vai para o Grupo VIP da vez. Links dos grupos, limite de 1.000, etiquetas e CRM da FF Moinho ficam em{" "}
+          <Link href="/admin/moinho" className="text-[#ff8a3d] underline">
+            Moinho VIP
+          </Link>
+          . Aqui fica só o WhatsApp usado quando não há nenhum grupo com link.
         </p>
       </div>
       <Card>
         <ActionForm action={saveMoinhoAction}>
-          <Field
-            label="Link do Grupo VIP no WhatsApp"
-            hint="Convite do grupo (https://chat.whatsapp.com/...). Vazio = depois de entrar na lista a pessoa vê o botão do WhatsApp da equipe."
-          >
-            <input name="vip_link" defaultValue={s.moinho.vip_link} placeholder="https://chat.whatsapp.com/..." className={inputCls} />
-          </Field>
           <Field label="WhatsApp da unidade (com DDD)" hint="Vazio = usa o número do site, acima.">
             <input
               name="whatsapp"
@@ -89,15 +90,6 @@ export default async function WhatsappPage() {
           </Field>
           <Field label="Mensagem do botão do WhatsApp (sem grupo)" hint="Pode usar {nome}.">
             <textarea name="message" defaultValue={s.moinho.message} rows={2} maxLength={600} className={inputCls} required />
-          </Field>
-          <Field
-            label="Etiquetas no CRM (separadas por vírgula)"
-            hint="Vão junto com cada lead da lista VIP. O CRM recebe também evento = grupo_vip (com grupo) ou grupo_vip_sem_link."
-          >
-            <input name="tags" defaultValue={s.moinho.tags.join(", ")} className={inputCls} required />
-          </Field>
-          <Field label="Interesse no CRM">
-            <input name="interest" defaultValue={s.moinho.interest} maxLength={120} className={inputCls} />
           </Field>
         </ActionForm>
       </Card>

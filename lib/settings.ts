@@ -30,6 +30,8 @@ export type SecretSettings = {
   meta_capi_token: string;
   ga4_api_secret: string;
   crm_token: string;
+  /** Token do EVX CRM da conta FF Moinho (unidade de Extremoz), separada da Forma Fit Jardins. */
+  moinho_crm_token: string;
 };
 
 export type CrmSettings = {
@@ -54,16 +56,21 @@ export type ScheduleSettings = {
   block_optional_holidays: boolean;
 };
 
-/** Nova unidade Moinho dos Ventos (Extremoz), página /moinho. */
+/**
+ * Nova unidade Moinho dos Ventos (Extremoz), páginas /moinho e /moinho/grupo-vip.
+ * Os links dos Grupos VIP (com o rodízio de 1.000 por grupo) ficam na tabela ctf_vip_groups, em Admin > Moinho VIP.
+ */
 export type MoinhoSettings = {
-  /** Link de convite do Grupo VIP no WhatsApp (https://chat.whatsapp.com/...). Vazio = botão do WhatsApp. */
-  vip_link: string;
-  /** Número que recebe quem entra na lista quando ainda não há grupo (vazio = o número do site). */
+  /** Número que recebe quem entra na lista quando não há grupo com link (vazio = o número do site). */
   whatsapp: string;
   /** Mensagem que já vai escrita no WhatsApp quando não há grupo. Pode usar {nome}. */
   message: string;
   interest: string;
   tags: string[];
+  /** Envio ao EVX CRM da conta FF Moinho (liga depois de salvar o token). */
+  crm_enabled: boolean;
+  crm_endpoint: string;
+  crm_unit: string;
 };
 
 export type AllSettings = {
@@ -99,7 +106,7 @@ export const DEFAULTS: AllSettings = {
     google_ads_label_schedule: "",
     google_ads_label_contact: "",
   },
-  secrets: { meta_capi_token: "", ga4_api_secret: "", crm_token: "" },
+  secrets: { meta_capi_token: "", ga4_api_secret: "", crm_token: "", moinho_crm_token: "" },
   crm: {
     enabled: true,
     endpoint: "https://tyrdllhgrojmpvodbrth.supabase.co/functions/v1/landing-lead",
@@ -126,11 +133,13 @@ export const DEFAULTS: AllSettings = {
   buttons: {},
   nps: NPS_DEFAULTS,
   moinho: {
-    vip_link: "",
     whatsapp: "",
     message: "Olá! Sou {nome}, entrei na lista VIP da Forma Fit Extremoz (Moinho dos Ventos) pelo site e quero saber das novidades da inauguração.",
     interest: "Nova unidade Extremoz (Moinho dos Ventos)",
     tags: ["Landing Page", "Lista VIP Moinho"],
+    crm_enabled: false,
+    crm_endpoint: "https://tyrdllhgrojmpvodbrth.supabase.co/functions/v1/landing-lead",
+    crm_unit: "",
   },
 };
 

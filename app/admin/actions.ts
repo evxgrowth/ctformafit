@@ -84,25 +84,16 @@ export async function saveWhatsappAction(_: ActionState, f: FormData): Promise<A
 
 export async function saveMoinhoAction(_: ActionState, f: FormData): Promise<ActionState> {
   await requireAdmin();
-  const vip = txt(f, "vip_link", 300);
-  if (vip && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+/.test(vip)) {
-    return { error: "O link do Grupo VIP precisa ser um convite do WhatsApp, começando com https://chat.whatsapp.com/" };
-  }
+  const s = await getSettings();
   const digits = onlyDigits(txt(f, "whatsapp", 30));
   if (digits && digits.length < 10) return { error: "Número inválido. Use DDD + número, ex.: 84 99840-6056, ou deixe vazio." };
   const message = txt(f, "message", 600);
   if (!message) return { error: "A mensagem do WhatsApp não pode ficar vazia." };
-  const tags = list(txt(f, "tags", 400));
-  if (!tags.length) return { error: "Informe pelo menos uma etiqueta do CRM." };
-  await saveSetting("moinho", {
-    vip_link: vip,
-    whatsapp: digits ? toWhatsappNumber(digits) : "",
-    message,
-    interest: txt(f, "interest", 120) || "Nova unidade Extremoz (Moinho dos Ventos)",
-    tags,
-  });
+  // Grupos VIP, etiquetas e CRM da FF Moinho ficam em Admin > Moinho VIP (moinho-actions.ts).
+  await saveSetting("moinho", { ...s.moinho, whatsapp: digits ? toWhatsappNumber(digits) : "", message });
   revalidatePath("/moinho");
-  return { ok: true, message: "Unidade Moinho salva. A página /moinho já usa os dados novos." };
+  revalidatePath("/moinho/grupo-vip");
+  return { ok: true, message: "Unidade Moinho salva. As páginas da Moinho já usam os dados novos." };
 }
 
 // ------------------------------------------------------------------ Botões
